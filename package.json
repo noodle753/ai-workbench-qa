@@ -1,8 +1,20 @@
 {
   "name": "ai-workbench-qa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "AI Workbench 的 Puppeteer 回归脚本、代码审查报告与修复截图归档",
+  "description": "AI Workbench 的 Puppeteer 回归脚本、代码审查报告与质量归档",
+  "keywords": [
+    "puppeteer",
+    "regression-testing",
+    "e2e",
+    "code-review",
+    "qa"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/noodle753/ai-workbench-qa.git"
+  },
   "engines": {
     "node": ">=18"
   },
@@ -11,7 +23,11 @@
     "test:hero": "node tests/verify-hero-finalize.js",
     "test:icons": "node tests/verify-icons.js",
     "test:back": "node tests/verify-back.js",
-    "test:week-review": "node tests/verify-wr-btn.js"
+    "test:week-review": "node tests/verify-wr-btn.js",
+    "legacy:check-hero": "node tests/legacy/check-hero.js",
+    "legacy:test-hero": "node tests/legacy/test-hero.js",
+    "legacy:verify-fix": "node tests/legacy/verify-fix.js",
+    "legacy:verify-hero-simplify": "node tests/legacy/verify-hero-simplify.js"
   },
   "devDependencies": {
     "puppeteer-core": "^24.0.0"
