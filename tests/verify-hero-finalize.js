@@ -1,17 +1,16 @@
 /* ============================================================
    AI Workbench — hero 摘抄模块 + 摘抄页搜索 独立回归验证（QA 严过关）
    运行: node verify-hero-finalize.js
-   依赖: puppeteer-core + Edge headless（内嵌 lib/static-server.js，端口 8099）
+   依赖: puppeteer-core + 本机 Edge/Chrome（lib/browser.js 自动探测；lib/static-server.js 内嵌，端口 8099）
    ============================================================ */
 "use strict";
-const puppeteer = require("puppeteer-core");
+const { launch } = require("./lib/browser");
 const assert = require("assert");
 const { DEFAULT_ROOT, startServer } = require("./lib/static-server");
 
 const ROOT = DEFAULT_ROOT;
 const PORT = 8099;
 const BASE = `http://127.0.0.1:${PORT}/index.html`;
-const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const results = [];
@@ -45,11 +44,7 @@ const EX_LONG = JSON.stringify({
 
 (async () => {
   const srv = await startServer(ROOT, PORT);
-  const browser = await puppeteer.launch({
-    executablePath: EDGE,
-    headless: true,
-    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"]
-  });
+  const browser = await launch();
   const page = await browser.newPage();
   await page.setViewport({ width: 900, height: 1100 });
   page.on("pageerror", (e) => pageErrors.push(String(e && e.message || e)));
