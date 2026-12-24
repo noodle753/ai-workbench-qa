@@ -1,18 +1,17 @@
 /* ============================================================
-   AI Workbench — 图标系统专项检查（puppeteer-core + Edge headless）
+   AI Workbench — 图标系统专项检查（puppeteer-core + 本机 Edge/Chrome 自动探测）
    运行: node verify-icons.js
    端口 8077（与 hero 测试 8099 隔离）
    覆盖: topbar/sidebar/tabbar/设置页/摘抄页 图标正确性 + 周复盘纯文字
          + 核心回归: 任何 <svg class="ico"> 不带 sun/moon/auto 变体 => 误隐藏
    ============================================================ */
 "use strict";
-const puppeteer = require("puppeteer-core");
+const { launch } = require("./lib/browser");
 const { DEFAULT_ROOT, startServer } = require("./lib/static-server");
 
 const ROOT = DEFAULT_ROOT;
 const PORT = 8077;
 const BASE = `http://127.0.0.1:${PORT}/index.html`;
-const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const results = [];
@@ -28,7 +27,7 @@ const HOME_D = norm("M4 11 12 4l8 7");
 
 (async () => {
   const srv = await startServer(ROOT, PORT);
-  const browser = await puppeteer.launch({ executablePath: EDGE, headless: "new", args: ["--no-sandbox", "--disable-gpu"] });
+  const browser = await launch();
   const page = await browser.newPage();
   page.on("pageerror", (e) => pageErrors.push(String(e)));
   await page.goto(BASE, { waitUntil: "networkidle0" });
