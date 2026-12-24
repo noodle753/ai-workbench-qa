@@ -1,0 +1,19 @@
+{
+  "name": "ai-workbench-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Workbench 的 Puppeteer 回归脚本、代码审查报告与修复截图归档",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node tests/verify-hero-finalize.js && node tests/verify-icons.js && node tests/verify-back.js && node tests/verify-wr-btn.js",
+    "test:hero": "node tests/verify-hero-finalize.js",
+    "test:icons": "node tests/verify-icons.js",
+    "test:back": "node tests/verify-back.js",
+    "test:week-review": "node tests/verify-wr-btn.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}
