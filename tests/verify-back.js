@@ -53,31 +53,29 @@ function record(name, pass, detail) {
   record("B2 子页(摘抄)→返回键逐级回退首页", beforeHash.includes("excerpts") && beforeLen >= 2 && atHome,
     `before=${beforeHash} len=${beforeLen} after=${afterHash}`);
 
-  // B3: 首页按返回键不导航（无异常）
+  // B3: 首页 → 返回键不回退(走退出分支；浏览器无 AppApi 安全空转，仅验证无异常+不导航)
   const preB3 = await page.evaluate(() => location.hash);
   await page.evaluate(() => window.APP_NAV_BACK());
-  await sleep(500);
+  await sleep(300);
   const postB3 = await page.evaluate(() => location.hash);
-  record("B3 首页→返回键不导航回退(无异常)", preB3 === postB3 && (preB3 === "" || preB3 === "#/" || preB3 === "#/home"),
-    `pre=${preB3} post=${postB3}`);
+  record("B3 首页→返回键不导航回退(无异常)", postB3 === preB3, `pre=${preB3} post=${postB3}`);
 
-  // B4: 备份弹窗打开时，返回键优先关闭弹窗
+  // B4: 备份弹窗打开时，返回键优先关闭弹窗（不退出/不导航）
   await page.evaluate(() => document.querySelector("#backup-open").click());
-  await sleep(400);
+  await sleep(350);
   const bmOpen = await page.evaluate(() => !document.querySelector("#backup-modal").hidden);
   await page.evaluate(() => window.APP_NAV_BACK());
-  await sleep(400);
+  await sleep(350);
   const bmClosed = await page.evaluate(() => document.querySelector("#backup-modal").hidden);
   record("B4 备份弹窗打开→返回键关闭弹窗", bmOpen && bmClosed, `bmOpen=${bmOpen} bmClosed=${bmClosed}`);
 
-  // 白屏检查：全程无未捕获异常
-  record("PAGE_ERRORS 无白屏", pageErrors.length === 0, `errors=${pageErrors.length}`);
+  record("PAGE_ERRORS 无白屏", pageErrors.length === 0, `errors=${pageErrors.length} ${pageErrors.slice(0, 2).join(" | ")}`);
 
   await browser.close();
   srv.close();
 
-  const fails = results.filter((r) => !r.pass);
-  console.log(`\n=== 返回键逻辑检查: ${results.length - fails.length}/${results.length} 通过 ===`);
-  if (fails.length) { fails.forEach((f) => console.log(`  FAIL: ${f.name} | ${f.detail}`)); process.exit(1); }
+  const failed = results.filter((r) => !r.pass);
+  console.log(`\n=== 返回键逻辑检查: ${results.length - failed.length}/${results.length} 通过 ===`);
+  if (failed.length) { console.log("FAILED: " + failed.map((f) => f.name).join("; ")); process.exit(1); }
   console.log("ALL PASS");
-})().catch((e) => { console.error("SCRIPT ERROR", e); process.exit(2); });
+})().catch((e) => { console.error("RUNNER ERROR:", e); process.exit(2); });

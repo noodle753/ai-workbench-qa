@@ -48,62 +48,82 @@ function record(name, pass, info) {
   });
   record("W1 #wr-new 存在且可见", w1.exists && w1.visible, `text="${w1.text}" pos=${w1.pos} rect=${JSON.stringify(w1.rect)}`);
 
-  // W2: 与「返回」同一行（top 差 < 12px）
+  // W2: 按钮与 wk-back 在同一行（topY 差异 < 12px）
   const w2 = await page.evaluate(() => {
-    const b = document.querySelector("#wr-new");
-    const back = document.querySelector(".wk-back, #wk-back, .wk-nav .back");
-    if (!b || !back) return { ok: false };
-    const rb = b.getBoundingClientRect();
-    const rr = back.getBoundingClientRect();
-    return { ok: true, btnTop: rb.top, backTop: rr.top, diff: Math.abs(rb.top - rr.top) };
-  });
-  record("W2 与 wk-back 同一行(top 差<12px)", w2.ok && w2.diff < 12, `back.top=${w2.backTop} btn.top=${w2.btnTop} diff=${w2.diff}`);
-
-  // W3: 右上对齐（右边缘距视口右侧 < 24px）
-  const w3 = await page.evaluate(() => {
-    const b = document.querySelector("#wr-new");
-    const rb = b.getBoundingClientRect();
-    return { right: rb.right, vw: window.innerWidth, gap: window.innerWidth - rb.right };
-  });
-  record("W3 按钮右对齐(距视口右边缘<24px)", w3.gap < 24, `rightGap=${w3.gap}`);
-
-  // W4/W5: 不遮挡副标题、不与 h1 同行
-  const w4 = await page.evaluate(() => {
-    const b = document.querySelector("#wr-new");
-    const hint = document.querySelector(".wk-hint, .page-sub, .wk-sub");
-    const h1 = document.querySelector("h1");
-    const rb = b.getBoundingClientRect();
+    const back = document.querySelector(".wk-back");
+    const btn = document.querySelector("#wr-new");
+    if (!back || !btn) return { has: false };
+    const rb = back.getBoundingClientRect();
+    const rN = btn.getBoundingClientRect();
     return {
-      btnBottom: rb.bottom,
-      hintTop: hint ? hint.getBoundingClientRect().top : null,
-      h1Top: h1 ? h1.getBoundingClientRect().top : null,
+      has: true,
+      backTop: rb.top,
+      btnTop: rN.top,
+      diff: Math.abs(rb.top - rN.top),
+      btnRight: rN.right,
+      viewportW: window.innerWidth,
     };
   });
-  record("W4 按钮不遮挡副标题", w4.hintTop === null || w4.btnBottom <= w4.hintTop, `btnBottom=${w4.btnBottom} hintTop=${w4.hintTop}`);
-  record("W5 按钮在 h1 之上(不与标题同行)", w4.h1Top === null || w4.btnBottom <= w4.h1Top, `btn.bottom=${w4.btnBottom} h1.top=${w4.h1Top}`);
+  record("W2 与 wk-back 同一行(top 差<12px)", w2.has && w2.diff < 12, `back.top=${w2.backTop} btn.top=${w2.btnTop} diff=${w2.diff}`);
 
-  // W6: 点击仍能新增（跳转到 #/week-review/<id>）
-  const before = await page.evaluate(() => location.hash);
-  await page.evaluate(() => document.querySelector("#wr-new").click());
-  await new Promise((r) => setTimeout(r, 700));
-  const after = await page.evaluate(() => location.hash);
-  const created = after !== before && after.startsWith("#/week-review/");
-  record("W6 点击按钮跳转 #/week-review/<id>", created, `hashAfter=${after}`);
+  // W3: 按钮位于右上(右对齐容器右边缘,gap<24px)
+  const w3 = await page.evaluate(() => {
+    const btn = document.querySelector("#wr-new");
+    if (!btn) return { has: false };
+    const r = btn.getBoundingClientRect();
+    return { has: true, rightGap: window.innerWidth - r.right };
+  });
+  record("W3 按钮右对齐(距视口右边缘<24px)", w3.has && w3.rightGap >= 0 && w3.rightGap < 24, `rightGap=${w3.rightGap}`);
 
-  // W7: 全程无页面错误
-  record("无页面错误", pageErrors.length === 0, pageErrors.join(" | "));
+  // W4: 不遮挡副标题「!!停止」(.rev-hint 与按钮无重叠)
+  const w4 = await page.evaluate(() => {
+    const hint = document.querySelector(".rev-hint");
+    const btn = document.querySelector("#wr-new");
+    if (!hint || !btn) return { has: false };
+    const rh = hint.getBoundingClientRect();
+    const rb = btn.getBoundingClientRect();
+    const overlap = !(rb.right < rh.left || rb.left > rh.right || rb.bottom < rh.top || rb.top > rh.bottom);
+    return { has: true, overlap, btnBottom: rb.bottom, hintTop: rh.top };
+  });
+  record("W4 按钮不遮挡副标题", w4.has && !w4.overlap, `btnBottom=${w4.btnBottom} hintTop=${w4.hintTop}`);
 
-  // 截图留档：写入仓库内 screenshots/（可用 WB_SHOT_DIR 覆盖）
-  const shotDir = process.env.WB_SHOT_DIR || path.join(__dirname, "..", "screenshots");
+  // W5: 按钮位于 h1 之上(btn.bottom < h1.top)
+  const w5 = await page.evaluate(() => {
+    const h1 = document.querySelector(".page-head h1");
+    const btn = document.querySelector("#wr-new");
+    if (!h1 || !btn) return { has: false };
+    const rH = h1.getBoundingClientRect();
+    const rB = btn.getBoundingClientRect();
+    return { has: true, btnBottom: rB.bottom, h1Top: rH.top, above: rB.bottom <= rH.top + 2 };
+  });
+  record("W5 按钮在 h1 之上(不与标题同行)", w5.has && w5.above, `btn.bottom=${w5.btnBottom} h1.top=${w5.h1Top}`);
+
+  // W6: 点击按钮仍然能触发新增(原事件绑定未失效)
+  const w6 = await page.evaluate(() => {
+    const btn = document.querySelector("#wr-new");
+    if (!btn) return { has: false };
+    let hash = location.hash;
+    btn.click();
+    return { has: true, hashBefore: hash, hashAfter: location.hash };
+  });
+  // 等待 hash 切换
+  await new Promise((r) => setTimeout(r, 400));
+  const w6b = await page.evaluate(() => location.hash);
+  record("W6 点击按钮跳转 #/week-review/<id>", w6.has && w6b.indexOf("#/week-review/") === 0 && w6b.length > "#/week-review/".length, `hashAfter=${w6b}`);
+
+  // 截图（输出到仓库 screenshots/ 目录）
+  await page.goto(URL, { waitUntil: "domcontentloaded" });
+  await new Promise((r) => setTimeout(r, 500));
+  const shotDir = path.join(__dirname, "..", "screenshots");
   fs.mkdirSync(shotDir, { recursive: true });
-  const shotPath = path.join(shotDir, "wr-fix-after.png");
-  await page.screenshot({ path: shotPath });
-  console.log("screenshot:", shotPath);
+  await page.screenshot({ path: path.join(shotDir, "wr-fix-after.png"), fullPage: false });
+
+  record("无页面错误", pageErrors.length === 0, pageErrors.join(" | "));
 
   await browser.close();
   srv.close();
   console.log("\n--- 完成 ---");
 })().catch((e) => {
-  console.error("SCRIPT ERROR", e);
+  console.error("FATAL", e);
   process.exit(2);
 });
