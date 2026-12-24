@@ -4,10 +4,9 @@
    验证对象: www/assets/js/app.js (normText / buildExcerptPool / heroContent / renderHome)
    运行: node verify-hero-simplify.js
    ============================================================ */
-const puppeteer = require("puppeteer-core");
+const { launch } = require("../lib/browser");
 const { DEFAULT_ROOT, startServer } = require("../lib/static-server");
 
-const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const PORT = 8080;
 const URL = "http://localhost:8080/";
 
@@ -36,11 +35,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const srv = await startServer(DEFAULT_ROOT, PORT);
-  const browser = await puppeteer.launch({
-    executablePath: EDGE,
-    headless: "new",
-    args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"]
-  });
+  const browser = await launch();
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844 });
 
