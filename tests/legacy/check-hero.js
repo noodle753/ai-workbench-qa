@@ -1,4 +1,4 @@
-const puppeteer = require('puppeteer-core');
+const { launch } = require("../lib/browser");
 const { DEFAULT_ROOT, startServer } = require('../lib/static-server');
 
 const PORT = 8770;
@@ -6,11 +6,7 @@ const HOME = `http://127.0.0.1:${PORT}/index.html#/home`;
 
 (async () => {
   const srv = await startServer(DEFAULT_ROOT, PORT);
-  const browser = await puppeteer.launch({
-    executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    headless: 'new',
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
-  });
+  const browser = await launch();
   const page = await browser.newPage();
   page.on('console', msg => console.log('PAGE LOG:', msg.text()));
   page.on('pageerror', err => console.log('PAGE ERROR:', err.message));
